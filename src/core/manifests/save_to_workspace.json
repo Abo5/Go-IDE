@@ -1,0 +1,46 @@
+{
+  "id": "com.codex.actions.save_to_workspace",
+  "version": "1.0.0",
+  "displayName": {
+    "en": "Save to Workspace",
+    "ar": "احفظ في مساحة العمل"
+  },
+  "description": {
+    "en": "Copy a shared file into the chosen workspace.",
+    "ar": "انسخ الملف المُشارَك إلى مساحة العمل المختارة."
+  },
+  "icon": "folder.fill.badge.plus",
+  "category": "workspace",
+  "inputs": [
+    {
+      "name": "file",
+      "type": "file/any",
+      "multiple": false,
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "savedFile",
+      "type": "file/any"
+    }
+  ],
+  "parameters": [
+    {
+      "name": "subfolder",
+      "type": "string",
+      "default": "",
+      "required": false
+    },
+    {
+      "name": "overwrite",
+      "type": "boolean",
+      "default": false,
+      "required": false
+    }
+  ],
+  "capabilities": ["read.shared", "write.workspace"],
+  "handler": "native.saveToWorkspace",
+  "expectedDurationMs": 500,
+  "minIOS": "16.0"
+}

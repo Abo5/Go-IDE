@@ -1,0 +1,24 @@
+{
+  "id": "wf.extract_and_save_text",
+  "version": "1.0.0",
+  "displayName": "Extract text and save to workspace",
+  "schemaVersion": 1,
+  "inputs": {},
+  "params": {},
+  "steps": [
+    {
+      "actionID": "com.codex.actions.ocr_text",
+      "bindings": [
+        {"to": "source", "from": "input.source"}
+      ],
+      "params": {"languages": "en,ar"}
+    },
+    {
+      "actionID": "com.codex.actions.save_to_workspace",
+      "bindings": [
+        {"to": "file", "from": "step:0.output.text"}
+      ],
+      "params": {"subfolder": "extracted"}
+    }
+  ]
+}

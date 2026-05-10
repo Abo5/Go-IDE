@@ -1,0 +1,46 @@
+{
+  "id": "com.codex.actions.ocr_text",
+  "version": "1.0.0",
+  "displayName": {
+    "en": "Extract Text (OCR)",
+    "ar": "استخراج النص (OCR)"
+  },
+  "description": {
+    "en": "Recognize text in an image or PDF using on-device OCR.",
+    "ar": "التعرّف على النصوص داخل صورة أو PDF عبر OCR على الجهاز."
+  },
+  "icon": "doc.text.viewfinder",
+  "category": "text",
+  "inputs": [
+    {
+      "name": "source",
+      "type": "file/any",
+      "multiple": false,
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "text",
+      "type": "text"
+    }
+  ],
+  "parameters": [
+    {
+      "name": "languages",
+      "type": "string",
+      "default": "en,ar",
+      "required": false
+    },
+    {
+      "name": "fastMode",
+      "type": "boolean",
+      "default": false,
+      "required": false
+    }
+  ],
+  "capabilities": ["read.shared", "ocr.text"],
+  "handler": "native.ocr",
+  "expectedDurationMs": 1500,
+  "minIOS": "16.0"
+}

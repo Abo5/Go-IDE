@@ -1,0 +1,87 @@
+# OSX
+.DS_Store
+
+# Xcode
+build/
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata
+*.xccheckout
+*.moved-aside
+DerivedData
+*.hmap
+*.ipa
+*.xcuserstate
+ios/.xcode.env
+ios/Pods/
+ios/Podfile.lock
+
+# Android/IntelliJ
+build/
+.idea
+.gradle
+local.properties
+*.iml
+*.hprof
+.cxx/
+*.keystore
+!debug.keystore
+
+# node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+.pnpm-debug.log
+
+# fastlane
+ios/fastlane/report.xml
+ios/fastlane/Preview.html
+ios/fastlane/screenshots
+ios/fastlane/test_output
+
+# Bundle artifact
+*.jsbundle
+
+# Ruby / CocoaPods
+/vendor/bundle/
+
+# Temporary files created by Metro
+.metro-health-check*
+.metro-cache/
+
+# testing
+/coverage
+/jest/setup.js
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Go
+cloud-services/**/*.test
+cloud-services/**/coverage.out
+cloud-services/**/cover.html
+
+# Swift / SPM
+swift-packages/*/.build/
+swift-packages/*/Package.resolved
+swift-packages/*/.swiftpm/
+
+# IDE
+.vscode/
+*.code-workspace
+!.vscode/settings.example.json
+
+# Logs / scratch
+*.log
+tmp/
+.scratch/
+vendor/termux-app/build/
+vendor/termux-app/.gradle/

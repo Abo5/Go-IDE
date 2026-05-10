@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static App Shortcuts (Android 7.1+). Long-press the launcher icon to
+  see them. Each opens MainActivity with a `codex://…` URI; the
+  in-app deep-link router takes it from there.
+
+  We keep the shortcut count low (5 max per Android docs) and use
+  static-resource icons so they render before the JS bundle loads.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 1. Open the most recent workspace.
+         The `id` query param is filled at runtime once we wire the
+         dynamic-shortcut updater (post-MVP). For now this opens the
+         workspaces tab and lets the user pick. -->
+    <shortcut
+        android:shortcutId="open_workspaces"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_workspaces_short"
+        android:shortcutLongLabel="@string/shortcut_workspaces_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.codex"
+            android:targetClass="com.codex.MainActivity"
+            android:data="codex://workspace?id=" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+    <!-- 2. Jump straight to the Actions screen. -->
+    <shortcut
+        android:shortcutId="open_actions"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_actions_short"
+        android:shortcutLongLabel="@string/shortcut_actions_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.codex"
+            android:targetClass="com.codex.MainActivity"
+            android:data="codex://actions" />
+    </shortcut>
+
+    <!-- 3. New file in active workspace. -->
+    <shortcut
+        android:shortcutId="new_file"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_file_short"
+        android:shortcutLongLabel="@string/shortcut_new_file_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.codex"
+            android:targetClass="com.codex.MainActivity"
+            android:data="codex://workspace?action=new" />
+    </shortcut>
+</shortcuts>

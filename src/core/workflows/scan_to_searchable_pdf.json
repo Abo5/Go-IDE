@@ -1,0 +1,24 @@
+{
+  "id": "wf.scan_to_searchable_pdf",
+  "version": "1.0.0",
+  "displayName": "Scan to searchable PDF",
+  "schemaVersion": 1,
+  "inputs": {},
+  "params": {},
+  "steps": [
+    {
+      "actionID": "com.codex.actions.image_to_pdf",
+      "bindings": [
+        {"to": "images", "from": "input.images"}
+      ],
+      "params": {"pageSize": "Auto", "quality": 0.85}
+    },
+    {
+      "actionID": "com.codex.actions.save_to_workspace",
+      "bindings": [
+        {"to": "file", "from": "step:0.output.pdf"}
+      ],
+      "params": {"subfolder": "scans"}
+    }
+  ]
+}

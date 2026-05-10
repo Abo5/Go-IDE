@@ -1,0 +1,300 @@
+{
+  "$ref": "#/definitions/ActionManifest",
+  "definitions": {
+    "ActionManifest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "displayName": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "$ref": "#/definitions/ActionManifest/properties/displayName"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "pdf",
+            "image",
+            "text",
+            "workspace",
+            "developer",
+            "utility"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "image",
+                          "image/png",
+                          "image/jpeg",
+                          "image/heic",
+                          "pdf",
+                          "file/pdf",
+                          "docx",
+                          "file/docx",
+                          "xlsx",
+                          "file/xlsx",
+                          "text",
+                          "text/plain",
+                          "url",
+                          "file/any"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "const": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "const": "url"
+                  }
+                ]
+              },
+              "multiple": {
+                "type": "boolean",
+                "default": false
+              },
+              "required": {
+                "type": "boolean",
+                "default": true
+              }
+            },
+            "required": [
+              "name",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "default": []
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "$ref": "#/definitions/ActionManifest/properties/inputs/items/properties/type/anyOf/0/anyOf/0"
+                      },
+                      {
+                        "type": "string",
+                        "const": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "const": "url"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "required": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "string"
+                  },
+                  "default": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/definitions/ActionManifest/properties/parameters/items/anyOf/0/properties/name"
+                  },
+                  "required": {
+                    "$ref": "#/definitions/ActionManifest/properties/parameters/items/anyOf/0/properties/required"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "number"
+                  },
+                  "default": {
+                    "type": "number"
+                  },
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "name",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/definitions/ActionManifest/properties/parameters/items/anyOf/0/properties/name"
+                  },
+                  "required": {
+                    "$ref": "#/definitions/ActionManifest/properties/parameters/items/anyOf/0/properties/required"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "boolean"
+                  },
+                  "default": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "type"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "$ref": "#/definitions/ActionManifest/properties/parameters/items/anyOf/0/properties/name"
+                  },
+                  "required": {
+                    "$ref": "#/definitions/ActionManifest/properties/parameters/items/anyOf/0/properties/required"
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "enum"
+                  },
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  },
+                  "default": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "type",
+                  "values"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "default": []
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "read.workspace",
+              "write.workspace",
+              "read.shared",
+              "write.shared",
+              "network.cloudbuild",
+              "network.cloudlsp",
+              "network.module_resolver",
+              "ocr.text",
+              "pdf.read",
+              "pdf.write"
+            ]
+          },
+          "default": []
+        },
+        "handler": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedDurationMs": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "minIOS": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "displayName",
+        "category",
+        "outputs",
+        "handler"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

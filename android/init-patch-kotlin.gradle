@@ -1,0 +1,18 @@
+// Init-script workaround: forces the Kotlin compiler to ignore stdlib
+// metadata-version mismatches when building dependencies (specifically
+// React Native 0.72's @react-native/gradle-plugin which was compiled
+// with Kotlin 1.7 but resolves against Gradle 8.3's bundled 1.9 stdlib).
+//
+// Usage:
+//   ./gradlew --init-script init-patch-kotlin.gradle <task>
+//
+// Remove once we upgrade to RN 0.74+ which ships a Kotlin-1.9 plugin.
+allprojects {
+    afterEvaluate {
+        tasks.withType(Class.forName('org.jetbrains.kotlin.gradle.tasks.KotlinCompile')).configureEach {
+            kotlinOptions {
+                freeCompilerArgs += '-Xskip-metadata-version-check'
+            }
+        }
+    }
+}

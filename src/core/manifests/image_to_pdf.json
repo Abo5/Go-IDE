@@ -1,0 +1,49 @@
+{
+  "id": "com.codex.actions.image_to_pdf",
+  "version": "1.0.0",
+  "displayName": {
+    "en": "Images to PDF",
+    "ar": "صور إلى PDF"
+  },
+  "description": {
+    "en": "Combine one or more images into a single PDF.",
+    "ar": "ادمج صورة واحدة أو أكثر في ملف PDF واحد."
+  },
+  "icon": "doc.fill",
+  "category": "pdf",
+  "inputs": [
+    {
+      "name": "images",
+      "type": "image",
+      "multiple": true,
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "pdf",
+      "type": "file/pdf"
+    }
+  ],
+  "parameters": [
+    {
+      "name": "pageSize",
+      "type": "enum",
+      "values": ["A4", "Letter", "Auto"],
+      "default": "A4",
+      "required": false
+    },
+    {
+      "name": "quality",
+      "type": "number",
+      "default": 0.85,
+      "min": 0.1,
+      "max": 1.0,
+      "required": false
+    }
+  ],
+  "capabilities": ["read.shared", "write.workspace"],
+  "handler": "native.imageToPDF",
+  "expectedDurationMs": 2000,
+  "minIOS": "16.0"
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded white background for the home-screen widget. Android 12+
+     auto-clips with the system-supplied corner radius via
+     android:targetCellWidth, but providing our own keeps older versions
+     looking right too. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFF" />
+    <corners android:radius="20dp" />
+</shape>

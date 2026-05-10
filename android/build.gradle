@@ -1,0 +1,62 @@
+// Top-level build file. Per-module config lives in app/build.gradle.
+
+buildscript {
+    ext {
+        buildToolsVersion = "34.0.0"
+        minSdkVersion = 26
+        compileSdkVersion = 34
+        targetSdkVersion = 34
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "1.9.22"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.1.4")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url("$rootDir/../node_modules/jsc-android/dist") }
+        maven { url("$rootDir/../node_modules/react-native/android") }
+    }
+
+    // AGP 8 requires opt-in for BuildConfig fields. Several RN community
+    // libraries (react-native-vector-icons, etc.) inject custom fields
+    // and ship with the older AGP 7 idiom; force the feature on for all
+    // Android subprojects so we don't have to patch each library.
+    //
+    // We also normalise Java + Kotlin to JVM 17 across all modules.
+    // RN 0.72 community libs default Java to 11, but their Kotlin
+    // compile inherits our 17 setting, which AGP rejects as
+    // inconsistent.
+    afterEvaluate {
+        if (project.plugins.hasPlugin("com.android.application") ||
+            project.plugins.hasPlugin("com.android.library")) {
+            project.android {
+                buildFeatures {
+                    buildConfig = true
+                }
+            }
+            // Pin every Java + Kotlin compile to JVM 11 across all
+            // subprojects. Mixing 11 (library default) and 17 (our app)
+            // is rejected by AGP 8 with "Inconsistent JVM-target".
+            project.tasks.withType(JavaCompile).configureEach {
+                sourceCompatibility = "11"
+                targetCompatibility = "11"
+            }
+            project.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                kotlinOptions {
+                    jvmTarget = "11"
+                }
+            }
+        }
+    }
+}

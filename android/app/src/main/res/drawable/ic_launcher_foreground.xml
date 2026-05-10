@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal placeholder launcher foreground. A monogram "C" inside a
+     circle. Replace with the real brand asset before any public
+     release; this exists to make the build link cleanly. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0A84FF"
+        android:pathData="M54,18a36,36 0 1,0 0.001,0zM54,30 a24,24 0 0,1 18.5,8.7l-7.4,6.2 a14,14 0 1,0 0,18.2 l7.4,6.2 a24,24 0 1,1 -18.5,-39.3 z" />
+</vector>

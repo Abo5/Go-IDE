@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Required for image / file actions. We request only what's needed
+         and prefer scoped storage where possible. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"
+        android:minSdkVersion="33" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!-- WorkManager-backed cloud build runs as a foreground service so it
+         can outlive the app being put in the background. We use the
+         "dataSync" type because the work is network I/O + computation,
+         not media or location. POST_NOTIFICATIONS is needed on Android
+         13+ to actually show the foreground notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <queries>
+        <!-- Allow our share-receiver to know about apps that produce common
+             file types (so a third-party "Open with" sheet shows us). -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+
+        <!-- We probe for Termux so the Terminal screen can offer
+             "Open Termux" / "Run in Termux". Required from API 30+
+             because of package-visibility filtering. -->
+        <package android:name="com.termux" />
+    </queries>
+
+    <!-- Permission to call Termux's RUN_COMMAND service. The Termux
+         user must additionally enable it in
+         `~/.termux/termux.properties` (`allow-external-apps=true`). -->
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+
+    <application
+        android:name=".MainApplication"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true"
+        android:supportsRtl="true">
+        <activity
+            android:name=".MainActivity"
+            android:label="@string/app_name"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Custom URL scheme: codex://share?token=… and codex://workspace?id=… -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="codex" />
+            </intent-filter>
+
+            <!-- Receive single shared item from another app's Share sheet. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- Multiple shared items (e.g., several photos to merge). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+
+            <!-- Static App Shortcuts (long-press launcher icon).
+                 Localised entries live in res/xml/shortcuts.xml. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- Home-screen widget: Recent Workspace.
+             Receiver picks up updates from JS (via SharedPreferences
+             + AppWidgetManager.notifyAppWidgetViewDataChanged). -->
+        <receiver
+            android:name="com.codex.widget.RecentWorkspaceWidget"
+            android:exported="true"
+            android:label="@string/widget_recent_workspace">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_recent_workspace_info" />
+        </receiver>
+    </application>
+</manifest>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Arabic localisation. Android picks this set automatically when the
+  device locale starts with `ar-`. UX-wise these show in RTL when
+  paired with `android:supportsRtl="true"` in the app manifest.
+-->
+<resources>
+    <string name="app_name">Codex</string>
+
+    <string name="shortcut_workspaces_short">المساحات</string>
+    <string name="shortcut_workspaces_long">فتح أحدث مساحات العمل</string>
+    <string name="shortcut_actions_short">الإجراءات</string>
+    <string name="shortcut_actions_long">تشغيل إجراء ذكي على ملف</string>
+    <string name="shortcut_new_file_short">ملف جديد</string>
+    <string name="shortcut_new_file_long">إنشاء ملف في مساحة العمل النشطة</string>
+
+    <string name="widget_recent_workspace">Codex</string>
+    <string name="widget_recent_workspace_description">افتح أحدث مساحة عمل</string>
+</resources>

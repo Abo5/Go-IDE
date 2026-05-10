@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Codex</string>
+
+    <!-- App Shortcuts (long-press launcher icon). Keep short labels ≤ 12
+         chars and long labels ≤ 25 chars per Android UX guidelines. -->
+    <string name="shortcut_workspaces_short">Workspaces</string>
+    <string name="shortcut_workspaces_long">Open recent workspaces</string>
+    <string name="shortcut_actions_short">Actions</string>
+    <string name="shortcut_actions_long">Run a Smart File Action</string>
+    <string name="shortcut_new_file_short">New file</string>
+    <string name="shortcut_new_file_long">Create a file in the active workspace</string>
+
+    <!-- Home-screen widget strings. -->
+    <string name="widget_recent_workspace">Codex</string>
+    <string name="widget_recent_workspace_description">Open your most recent workspace</string>
+</resources>

@@ -1,0 +1,41 @@
+{
+  "id": "com.codex.actions.cloud_build_go",
+  "version": "1.0.0",
+  "displayName": {
+    "en": "Cloud Build (Go)",
+    "ar": "بناء سحابي (Go)"
+  },
+  "description": {
+    "en": "Send the workspace to the cloud build service and run go build/test/vet.",
+    "ar": "أرسل مساحة العمل إلى خدمة البناء السحابية وشغّل go build/test/vet."
+  },
+  "icon": "hammer",
+  "category": "developer",
+  "inputs": [
+    {
+      "name": "workspaceID",
+      "type": "text",
+      "multiple": false,
+      "required": true
+    }
+  ],
+  "outputs": [
+    {
+      "name": "stdout",
+      "type": "text"
+    }
+  ],
+  "parameters": [
+    {
+      "name": "command",
+      "type": "enum",
+      "values": ["build", "test", "vet"],
+      "default": "build",
+      "required": false
+    }
+  ],
+  "capabilities": ["read.workspace", "network.cloudbuild"],
+  "handler": "cloud.buildGo",
+  "expectedDurationMs": 8000,
+  "minIOS": "16.0"
+}

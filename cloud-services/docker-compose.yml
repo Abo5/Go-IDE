@@ -1,0 +1,53 @@
+# Local cloud services for end-to-end dev. Run from this directory:
+#   docker compose up --build
+#
+# Then in Settings → Cloud point each URL at:
+#   Module Resolver: http://localhost:8080
+#   Build Service:   http://localhost:8081
+#   LSP Server:      ws://localhost:8082/v1/lsp
+#
+# Production deployments use a separate Helm chart / Pulumi stack —
+# this compose file is dev-only.
+
+services:
+  module-resolver:
+    build:
+      context: .
+      dockerfile: module-resolver/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+  build-service:
+    build:
+      context: .
+      dockerfile: build-service/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      - PORT=8081
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8081/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+  lsp-service:
+    build:
+      context: .
+      dockerfile: lsp-service/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      - PORT=8082
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8082/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
