@@ -6,7 +6,7 @@ WORKDIR /build-service
 RUN go mod download
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/build-service .
 
-FROM alpine:3.20
+FROM alpine:3.23
 RUN apk add --no-cache ca-certificates
 COPY --from=build /out/build-service /usr/local/bin/build-service
 EXPOSE 8081
