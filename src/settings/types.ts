@@ -11,7 +11,7 @@ export type EditorFont = (typeof EDITOR_FONTS)[number];
 export const AppSettingsSchema = z
   .object({
     schemaVersion: z.literal(1).default(1),
-    theme: z.enum(['light', 'dark']).default('light'),
+    theme: z.enum(['light', 'dark']).default('dark'),
     locale: z.enum(['en', 'ar']).default('en'),
     /** Telemetry opt-in. Defaults to false (privacy-first). */
     telemetry: z.boolean().default(false),
@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: AppSettings = AppSettingsSchema.parse({});
 
 /** Hex color for each accent. Tied to the iOS HIG palette. */
 export const ACCENT_HEX: Record<AccentColor, string> = {
-  blue: '#0A84FF',
+  blue: '#007ACC', // VS Code signature blue (statusBar / focused / link)
   purple: '#BF5AF2',
   green: '#30D158',
   orange: '#FF9F0A',

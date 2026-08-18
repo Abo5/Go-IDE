@@ -37,12 +37,16 @@ export function HardButton({
   testID,
 }: HardButtonProps): React.JSX.Element {
   const c = useThemeColors();
-  const accent =
+  // Outline tone follows the requested tone (ink / accent / danger).
+  const outlineTone =
     tone === 'accent' ? c.accent : tone === 'danger' ? c.danger : c.ink;
-  const bg =
-    variant === 'filled' ? accent : c.paper;
-  const fg =
-    variant === 'filled' ? c.paper : accent;
+  // Filled buttons are VS Code primary buttons: a solid blue fill with a
+  // white label (a destructive filled button stays red). Square corners,
+  // no second hue — matches `button.background` in the Dark+ theme.
+  const fillTone = tone === 'danger' ? c.danger : c.accent;
+  const borderTone = variant === 'filled' ? fillTone : outlineTone;
+  const bg = variant === 'filled' ? fillTone : c.paper;
+  const fg = variant === 'filled' ? '#FFFFFF' : outlineTone;
   return (
     <TouchableOpacity
       onPress={onPress}
@@ -56,7 +60,7 @@ export function HardButton({
         styles.btn,
         {
           backgroundColor: bg,
-          borderColor: accent,
+          borderColor: borderTone,
           opacity: disabled ? 0.4 : 1,
           paddingHorizontal: compact ? wiredSpace.md : wiredSpace.lg,
         },

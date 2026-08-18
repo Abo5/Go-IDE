@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Codex</string>
+    <string name="app_name">Go IDE</string>
 
     <!-- App Shortcuts (long-press launcher icon). Keep short labels ≤ 12
          chars and long labels ≤ 25 chars per Android UX guidelines. -->

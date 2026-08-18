@@ -7,7 +7,6 @@ import com.facebook.react.ReactNativeHost
 import com.facebook.react.ReactPackage
 import com.facebook.soloader.SoLoader
 import com.codex.actions.CodexActionsPackage
-import com.codex.build.CodexCloudBuildPackage
 import com.codex.files.CodexFilesPackage
 import com.codex.shell.CodexShellPackage
 import com.codex.terminal.CodexTerminalPackage
@@ -29,7 +28,6 @@ class MainApplication : Application(), ReactApplication {
             PackageList(this).packages.apply {
                 // Codex-specific native modules. Order is irrelevant.
                 add(CodexActionsPackage())
-                add(CodexCloudBuildPackage())
                 add(CodexFilesPackage())
                 add(CodexShellPackage())
                 add(CodexTerminalPackage())

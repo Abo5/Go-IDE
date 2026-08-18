@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    html, body, #container { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+    body { background: #1e1e1e; }
+    #container { position: absolute; top: 0; bottom: 0; left: 0; right: 0; }
+  </style>
+  <link rel="stylesheet" href="vs/editor/editor.main.css" />
+</head>
+<body>
+  <div id="container"></div>
+  <script src="vs/loader.js"></script>
+  <script>
+    var editor = null;
+    var suppressChange = false;
+
+    function send(msg) {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+      }
+    }
+
+    require.config({ paths: { vs: 'vs' } });
+
+    // Best-effort on-device Go re-indenter (brace / paren depth with tabs).
+    // Real gofmt happens via Termux from the toolbar; this keeps the
+    // editor's Format action useful with no toolchain available.
+    function formatGo(src) {
+      var lines = src.replace(/\r\n/g, '\n').replace(/\t/g, '').split('\n');
+      function stripCode(line) {
+        var out = '', i = 0;
+        while (i < line.length) {
+          var c = line[i];
+          if (c === '/' && line[i + 1] === '/') break;
+          if (c === '"' || c === "'" || c === '`') {
+            var q = c; i++;
+            while (i < line.length && line[i] !== q) { if (line[i] === '\\') i++; i++; }
+            i++; out += ' '; continue;
+          }
+          out += c; i++;
+        }
+        return out;
+      }
+      function count(s, ch) { var n = 0; for (var i = 0; i < s.length; i++) if (s[i] === ch) n++; return n; }
+      var depth = 0, result = [];
+      for (var li = 0; li < lines.length; li++) {
+        var trimmed = lines[li].trim();
+        if (trimmed === '') { result.push(''); continue; }
+        var code = stripCode(trimmed);
+        var opens = count(code, '{') + count(code, '(') + count(code, '[');
+        var closes = count(code, '}') + count(code, ')') + count(code, ']');
+        var startsClosing = /^[}\)\]]/.test(code);
+        var renderDepth = startsClosing ? Math.max(0, depth - 1) : depth;
+        var labelDedent = /^(case\b|default:)/.test(code);
+        if (labelDedent && renderDepth > 0) renderDepth -= 1;
+        var indent = ''; for (var d = 0; d < renderDepth; d++) indent += '\t';
+        result.push(indent + trimmed);
+        depth += (opens - closes);
+        if (depth < 0) depth = 0;
+      }
+      return result.join('\n');
+    }
+
+    function registerGo() {
+      monaco.languages.register({ id: 'go', extensions: ['.go'], aliases: ['Go', 'go'] });
+      monaco.languages.setLanguageConfiguration('go', {
+        comments: { lineComment: '//', blockComment: ['/*', '*/'] },
+        brackets: [['{', '}'], ['[', ']'], ['(', ')']],
+        autoClosingPairs: [
+          { open: '{', close: '}' }, { open: '[', close: ']' }, { open: '(', close: ')' },
+          { open: '"', close: '"' }, { open: '`', close: '`' }, { open: "'", close: "'" }
+        ],
+        surroundingPairs: [
+          { open: '{', close: '}' }, { open: '[', close: ']' }, { open: '(', close: ')' },
+          { open: '"', close: '"' }, { open: '`', close: '`' }, { open: "'", close: "'" }
+        ]
+      });
+      monaco.languages.setMonarchTokensProvider('go', {
+        defaultToken: '',
+        tokenPostfix: '.go',
+        keywords: [
+          'break', 'case', 'chan', 'const', 'continue', 'default', 'defer', 'else',
+          'fallthrough', 'for', 'func', 'go', 'goto', 'if', 'import', 'interface',
+          'map', 'package', 'range', 'return', 'select', 'struct', 'switch', 'type', 'var',
+          'bool', 'true', 'false', 'iota', 'nil', 'int', 'int8', 'int16', 'int32', 'int64',
+          'uint', 'uint8', 'uint16', 'uint32', 'uint64', 'uintptr', 'float32', 'float64',
+          'complex64', 'complex128', 'byte', 'rune', 'string', 'error',
+          'make', 'new', 'cap', 'copy', 'close', 'len', 'append', 'delete',
+          'panic', 'recover', 'print', 'println', 'real', 'imag', 'complex'
+        ],
+        operators: [
+          '+', '-', '*', '/', '%', '&', '|', '^', '<<', '>>', '&^', '+=', '-=', '*=',
+          '/=', '%=', '&=', '|=', '^=', '<<=', '>>=', '&^=', '&&', '||', '<-', '++', '--',
+          '==', '<', '>', '=', '!', '!=', '<=', '>=', ':=', '...', '(', ')', '[', ']',
+          '{', '}', ',', ';', '.', ':'
+        ],
+        symbols: /[=><!~?:&|+\-*\/\^%]+/,
+        escapes: /\\(?:[abfnrtv\\"']|x[0-9A-Fa-f]{1,4}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})/,
+        tokenizer: {
+          root: [
+            [/[a-zA-Z_]\w*/, { cases: { '@keywords': { token: 'keyword.$0' }, '@default': 'identifier' } }],
+            { include: '@whitespace' },
+            [/[{}()\[\]]/, '@brackets'],
+            [/@symbols/, { cases: { '@operators': 'delimiter', '@default': '' } }],
+            [/\d*\d+[eE]([\-+]?\d+)?/, 'number.float'],
+            [/\d*\.\d+([eE][\-+]?\d+)?/, 'number.float'],
+            [/0[xX][0-9a-fA-F']*[0-9a-fA-F]/, 'number.hex'],
+            [/0[0-7']*[0-7]/, 'number.octal'],
+            [/0[bB][0-1']*[0-1]/, 'number.binary'],
+            [/\d[\d']*/, 'number'],
+            [/\d/, 'number'],
+            [/[;,.]/, 'delimiter'],
+            [/"([^"\\]|\\.)*$/, 'string.invalid'],
+            [/"/, 'string', '@string'],
+            [/`/, 'string', '@rawstring'],
+            [/'[^\\']'/, 'string'],
+            [/(')(@escapes)(')/, ['string', 'string.escape', 'string']],
+            [/'/, 'string.invalid']
+          ],
+          whitespace: [
+            [/[ \t\r\n]+/, ''],
+            [/\/\*/, 'comment', '@comment'],
+            [/\/\/.*$/, 'comment']
+          ],
+          comment: [
+            [/[^\/*]+/, 'comment'],
+            [/\/\*/, 'comment.invalid'],
+            [/\*\//, 'comment', '@pop'],
+            [/[\/*]/, 'comment']
+          ],
+          string: [
+            [/[^\\"]+/, 'string'],
+            [/@escapes/, 'string.escape'],
+            [/\\./, 'string.escape.invalid'],
+            [/"/, 'string', '@pop']
+          ],
+          rawstring: [
+            [/[^`]+/, 'string'],
+            [/`/, 'string', '@pop']
+          ]
+        }
+      });
+      monaco.languages.registerDocumentFormattingEditProvider('go', {
+        provideDocumentFormattingEdits: function (model) {
+          return [{ range: model.getFullModelRange(), text: formatGo(model.getValue()) }];
+        }
+      });
+    }
+
+    require(['vs/editor/editor.main'], function () {
+      registerGo();
+
+      editor = monaco.editor.create(document.getElementById('container'), {
+        value: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Hello, Go!")\n}\n',
+        language: 'go',
+        theme: 'vs-dark',
+        automaticLayout: true,
+        fontSize: 14,
+        fontFamily: 'monospace',
+        minimap: { enabled: false },
+        scrollBeyondLastLine: false,
+        lineNumbers: 'on',
+        roundedSelection: false,
+        tabSize: 4,
+        insertSpaces: false,
+        detectIndentation: false,
+        wordWrap: 'off',
+        renderWhitespace: 'selection',
+        cursorBlinking: 'smooth',
+        contextmenu: true,
+        selectOnLineNumbers: true,
+        copyWithSyntaxHighlighting: false
+      });
+
+      // Stop the Android soft keyboard from auto-capitalising / auto-correcting
+      // code as it is typed into Monaco's hidden input.
+      try {
+        var ta = document.querySelector('textarea.inputarea');
+        if (ta) {
+          ta.setAttribute('autocapitalize', 'none');
+          ta.setAttribute('autocorrect', 'off');
+          ta.setAttribute('autocomplete', 'off');
+          ta.setAttribute('spellcheck', 'false');
+        }
+      } catch (e) {}
+
+      editor.onDidChangeModelContent(function () {
+        if (suppressChange) return;
+        send({ type: 'change', value: editor.getValue() });
+      });
+
+      editor.onDidChangeCursorPosition(function (e) {
+        send({ type: 'cursor', line: e.position.lineNumber, column: e.position.column });
+      });
+
+      send({ type: 'ready' });
+    });
+
+    // Messages coming FROM React Native via injectJavaScript -> window.__rnbridge(payload)
+    window.__rnbridge = function (payload) {
+      try {
+        var msg = typeof payload === 'string' ? JSON.parse(payload) : payload;
+        if (!editor) return;
+        switch (msg.cmd) {
+          case 'setValue':
+            suppressChange = true;
+            var pos = editor.getPosition();
+            editor.setValue(msg.value || '');
+            if (pos) editor.setPosition(pos);
+            suppressChange = false;
+            break;
+          case 'getValue':
+            send({ type: 'value', requestId: msg.requestId, value: editor.getValue() });
+            break;
+          case 'setLanguage':
+            monaco.editor.setModelLanguage(editor.getModel(), msg.language || 'go');
+            break;
+          case 'setFontSize':
+            editor.updateOptions({ fontSize: msg.size || 14 });
+            break;
+          case 'format':
+            editor.getAction('editor.action.formatDocument').run();
+            break;
+          case 'focus':
+            editor.focus();
+            break;
+          case 'find':
+            editor.getAction('actions.find').run();
+            break;
+          case 'selectAll':
+            editor.focus();
+            editor.setSelection(editor.getModel().getFullModelRange());
+            break;
+          case 'copy':
+            editor.focus();
+            try { document.execCommand('copy'); } catch (e) {}
+            break;
+          case 'cut':
+            editor.focus();
+            try { document.execCommand('cut'); } catch (e) {}
+            break;
+          case 'paste':
+            editor.focus();
+            if (typeof msg.text === 'string') {
+              editor.trigger('keyboard', 'type', { text: msg.text });
+            } else {
+              try { document.execCommand('paste'); } catch (e) {}
+            }
+            break;
+          case 'insert':
+            editor.trigger('keyboard', 'type', { text: msg.text || '' });
+            break;
+        }
+      } catch (e) {
+        send({ type: 'error', message: String(e) });
+      }
+    };
+  </script>
+</body>
+</html>

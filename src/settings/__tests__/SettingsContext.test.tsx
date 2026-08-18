@@ -52,12 +52,12 @@ describe('SettingsProvider', () => {
         </SettingsProvider>,
       );
     });
-    expect(seen[seen.length - 1].theme).toBe('light');
+    expect(seen[seen.length - 1].theme).toBe('dark');
 
     await act(async () => {
-      await updateFn?.({theme: 'dark'});
+      await updateFn?.({theme: 'light'});
     });
-    expect(seen[seen.length - 1].theme).toBe('dark');
+    expect(seen[seen.length - 1].theme).toBe('light');
 
     // Verify persistence by reloading from KV.
     const reloaded = await new SettingsStore(
@@ -67,7 +67,7 @@ describe('SettingsProvider', () => {
       // Instead: use the existing store's load, which re-reads.
       new MemoryKVStore(),
     ).load();
-    expect(reloaded.theme).toBe('light'); // fresh KVStore is empty → defaults
+    expect(reloaded.theme).toBe('dark'); // fresh KVStore is empty → defaults
     // (real persistence is covered in persistence.test.ts; this test
     // focuses on context update propagation)
   });

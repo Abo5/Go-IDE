@@ -1,16 +1,22 @@
-// LSP server — minimal Go skeleton.
+// LSP server — partial Go implementation.
 //
-// IMPORTANT: this is a *stub*. It speaks LSP correctly enough that the
-// Codex client (src/cloud/lspClient.ts) can integrate end-to-end and we
-// can run integration tests, but it does NOT host gopls. Replacing this
-// with real gopls hosting is the next major Phase 3 task.
+// Diagnostics are REAL: every `.go` document is parsed with the Go
+// standard-library front-end (`go/parser`) and, when it parses cleanly,
+// type-checked with `go/types` — genuine syntax and type errors are published
+// at their exact positions (see diagnostics.go). Completion and hover are
+// still canned (real gopls-backed semantics are the next Phase 3 task);
+// replacing those is the remaining gap.
 //
 // What it does:
-//   - Acks `initialize` with empty server capabilities.
+//   - Acks `initialize` and advertises completion + hover capabilities.
 //   - Records `textDocument/didOpen` / `didChange` / `didClose` per session.
+//   - Publishes real syntax + type diagnostics (plus TODO/FIXME markers) on
+//     open and change.
 //   - Replies to `textDocument/completion` with canned Go keywords.
-//   - Pushes a synthetic `publishDiagnostics` for documents containing the
-//     literal token "TODO" (so integration tests have something to assert).
+//   - Replies to `textDocument/hover` with canned godoc for common idents.
+//   - Replies to `textDocument/definition` with the declaration location of the
+//     symbol under the cursor, when it is declared in the open document.
+//   - Replies to `textDocument/formatting` with a gofmt'd whole-document edit.
 package main
 
 import (
@@ -18,12 +24,14 @@ import (
 	"encoding/json"
 	"strings"
 	"sync"
+
+	"github.com/codex/cloud/lsp-service/engine"
 )
 
 // SessionState tracks open documents within a single WebSocket connection.
 type SessionState struct {
-	mu        sync.Mutex
-	open      map[string]openDoc
+	mu   sync.Mutex
+	open map[string]openDoc
 }
 
 type openDoc struct {
@@ -90,9 +98,11 @@ func (s *SessionState) dispatch(
 	case "initialize":
 		response, err = newResponse(msg.ID, map[string]any{
 			"capabilities": map[string]any{
-				"textDocumentSync":   1, // full sync
-				"completionProvider": map[string]any{"resolveProvider": false},
-				"hoverProvider":      true,
+				"textDocumentSync":           1, // full sync
+				"completionProvider":         map[string]any{"resolveProvider": false},
+				"hoverProvider":              true,
+				"definitionProvider":         true,
+				"documentFormattingProvider": true,
 			},
 			"serverInfo": map[string]any{
 				"name":    "codex-lsp-stub",
@@ -159,13 +169,16 @@ func (s *SessionState) dispatch(
 		s.didClose(p.TextDocument.URI)
 		return nil, nil, nil
 	case "textDocument/completion":
-		response, err = newResponse(msg.ID, map[string]any{
-			"isIncomplete": false,
-			"items":        goCompletions,
-		})
+		response, err = handleCompletion(msg.ID, msg.Params, s)
 		return
 	case "textDocument/hover":
 		response, err = handleHover(msg.ID, msg.Params, s)
+		return
+	case "textDocument/definition":
+		response, err = handleDefinition(msg.ID, msg.Params, s)
+		return
+	case "textDocument/formatting":
+		response, err = handleFormatting(msg.ID, msg.Params, s)
 		return
 	default:
 		// Unknown method.
@@ -222,6 +235,68 @@ func wordAt(text string, line, character int) string {
 	return row[start:end]
 }
 
+// handleDefinition answers `textDocument/definition`. It resolves the symbol
+// under the cursor with the type checker and returns the LSP Location of its
+// declaration when that declaration lives in the open document; otherwise it
+// returns null (no jump target available — e.g. an stdlib symbol whose source
+// the service never read). See definition.go.
+func handleDefinition(
+	id *json.Number,
+	rawParams json.RawMessage,
+	s *SessionState,
+) ([]byte, error) {
+	var p struct {
+		TextDocument struct {
+			URI string `json:"uri"`
+		} `json:"textDocument"`
+		Position struct {
+			Line      int `json:"line"`
+			Character int `json:"character"`
+		} `json:"position"`
+	}
+	if err := json.Unmarshal(rawParams, &p); err != nil {
+		return newErrorResponse(id, -32602, "invalid params: "+err.Error())
+	}
+	doc, ok := s.docFor(p.TextDocument.URI)
+	if !ok {
+		return newResponse(id, nil)
+	}
+	if loc, hit := engine.RealDefinition(p.TextDocument.URI, doc.text, p.Position.Line, p.Position.Character); hit {
+		return newResponse(id, loc)
+	}
+	return newResponse(id, nil)
+}
+
+// handleFormatting answers `textDocument/formatting`. It runs gofmt over the
+// open document and returns the resulting whole-document TextEdit (or an empty
+// list when the file is already canonical, unknown, or does not parse). See
+// format.go.
+func handleFormatting(
+	id *json.Number,
+	rawParams json.RawMessage,
+	s *SessionState,
+) ([]byte, error) {
+	none := func() ([]byte, error) { return newResponse(id, []any{}) }
+
+	var p struct {
+		TextDocument struct {
+			URI string `json:"uri"`
+		} `json:"textDocument"`
+	}
+	if err := json.Unmarshal(rawParams, &p); err != nil {
+		return newErrorResponse(id, -32602, "invalid params: "+err.Error())
+	}
+	doc, ok := s.docFor(p.TextDocument.URI)
+	if !ok {
+		return none()
+	}
+	edits, ok := engine.FormatDocument(doc.text)
+	if !ok || len(edits) == 0 {
+		return none()
+	}
+	return newResponse(id, edits)
+}
+
 func handleHover(
 	id *json.Number,
 	rawParams json.RawMessage,
@@ -243,6 +318,15 @@ func handleHover(
 	if !ok {
 		return newResponse(id, nil)
 	}
+	// Prefer real type-checker-backed hover. It resolves any identifier the
+	// checker understands; only keywords (no type object) fall through to the
+	// canned map below.
+	if contents, hoverRange, hit := engine.RealHover(doc.text, p.Position.Line, p.Position.Character); hit {
+		return newResponse(id, map[string]any{
+			"contents": map[string]any{"kind": "markdown", "value": contents},
+			"range":    hoverRange,
+		})
+	}
 	word := wordAt(doc.text, p.Position.Line, p.Position.Character)
 	if word == "" {
 		return newResponse(id, nil)
@@ -259,27 +343,56 @@ func handleHover(
 	})
 }
 
-func makeDiagnosticsPush(uri, text string) []byte {
-	idx := strings.Index(text, "TODO")
-	diags := []map[string]any{}
-	if idx >= 0 {
-		// Compute line/character from idx.
-		line := strings.Count(text[:idx], "\n")
-		lineStart := strings.LastIndex(text[:idx], "\n") + 1
-		col := idx - lineStart
-		diags = append(diags, map[string]any{
-			"range": map[string]any{
-				"start": map[string]any{"line": line, "character": col},
-				"end":   map[string]any{"line": line, "character": col + 4},
-			},
-			"severity": 3, // information
-			"source":   "codex-stub",
-			"message":  "TODO marker present",
+// handleCompletion answers `textDocument/completion`. It tries real
+// context-aware completion (completion.go) against the open document and falls
+// back to the canned keyword list when nothing resolves (or the document is
+// unknown / params are malformed).
+func handleCompletion(
+	id *json.Number,
+	rawParams json.RawMessage,
+	s *SessionState,
+) ([]byte, error) {
+	canned := func() ([]byte, error) {
+		return newResponse(id, map[string]any{
+			"isIncomplete": false,
+			"items":        goCompletions,
 		})
 	}
+
+	var p struct {
+		TextDocument struct {
+			URI string `json:"uri"`
+		} `json:"textDocument"`
+		Position struct {
+			Line      int `json:"line"`
+			Character int `json:"character"`
+		} `json:"position"`
+	}
+	if err := json.Unmarshal(rawParams, &p); err != nil {
+		return canned()
+	}
+	doc, ok := s.docFor(p.TextDocument.URI)
+	if !ok {
+		return canned()
+	}
+	if items, hit := engine.RealCompletion(doc.text, p.Position.Line, p.Position.Character); hit {
+		// isIncomplete: results are position-dependent, so the client should
+		// re-query as the user keeps typing.
+		return newResponse(id, map[string]any{
+			"isIncomplete": true,
+			"items":        items,
+		})
+	}
+	return canned()
+}
+
+// makeDiagnosticsPush builds a `textDocument/publishDiagnostics` notification
+// for the given document. The diagnostic set itself (real Go syntax errors +
+// comment markers) is produced by computeDiagnostics in diagnostics.go.
+func makeDiagnosticsPush(uri, text string) []byte {
 	push, err := newNotification("textDocument/publishDiagnostics", map[string]any{
 		"uri":         uri,
-		"diagnostics": diags,
+		"diagnostics": engine.ComputeDiagnostics(uri, text),
 	})
 	if err != nil {
 		return nil

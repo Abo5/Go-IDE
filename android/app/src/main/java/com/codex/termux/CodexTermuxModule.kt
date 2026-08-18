@@ -102,7 +102,7 @@ class CodexTermuxModule(private val ctx: ReactApplicationContext) :
     ) {
         try {
             val intent = buildRunIntent(command, commandArgs, background)
-            ctx.startService(intent)
+            startTermuxService(intent)
             val result: WritableMap = Arguments.createMap()
             result.putString("status", "dispatched")
             promise.resolve(result)
@@ -149,7 +149,7 @@ class CodexTermuxModule(private val ctx: ReactApplicationContext) :
             val pi = PendingIntent.getBroadcast(ctx, runId, resultIntent, flags)
             intent.putExtra("com.termux.RUN_COMMAND_PENDING_INTENT", pi)
 
-            ctx.startService(intent)
+            startTermuxService(intent)
             val out: WritableMap = Arguments.createMap()
             out.putInt("runId", runId)
             out.putString("status", "dispatched")
@@ -160,6 +160,21 @@ class CodexTermuxModule(private val ctx: ReactApplicationContext) :
     }
 
     // --- internal -------------------------------------------------------
+
+    /**
+     * Start Termux's RunCommandService. On Android 8+ a plain `startService`
+     * to another app's service throws "Not allowed to start service … app is
+     * in background" because of background-execution limits. Termux's
+     * RunCommandService immediately promotes itself with `startForeground`,
+     * so the correct call is `startForegroundService` on API 26+.
+     */
+    private fun startTermuxService(intent: Intent) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            ctx.startForegroundService(intent)
+        } else {
+            ctx.startService(intent)
+        }
+    }
 
     private fun buildRunIntent(
         command: String,

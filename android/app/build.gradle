@@ -119,3 +119,8 @@ dependencies {
 }
 
 apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesAppBuildGradle(project)
+
+// Bundle react-native-vector-icons font files (Feather, MaterialCommunityIcons,
+// …) into the APK assets so the VS Code-style activity bar / status bar glyphs
+// render instead of tofu boxes.
+apply from: file("../../node_modules/react-native-vector-icons/fonts.gradle")
