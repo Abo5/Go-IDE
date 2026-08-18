@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ts:
+    name: TypeScript / Jest
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: ['18', '20']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: 'npm'
+      - name: Install
+        run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Type check
+        run: npm run type-check
+      - name: Lint
+        run: npm run lint
+      - name: Manifest lint
+        run: npm run manifest:lint
+      - name: Unit tests
+        run: npm test -- --ci --reporters=default
+      - name: Coverage gate
+        run: npm test -- --coverage --ci --silent
+        if: matrix.node == '20'
+
+  go:
+    name: Go services
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache-dependency-path: |
+            cloud-services/module-resolver/go.sum
+            cloud-services/build-service/go.sum
+            cloud-services/lsp-service/go.sum
+      - name: Test module-resolver
+        run: go test -count=1 ./...
+        working-directory: cloud-services/module-resolver
+      - name: Vet module-resolver
+        run: go vet ./...
+        working-directory: cloud-services/module-resolver
+      - name: Test build-service
+        run: go test -count=1 ./...
+        working-directory: cloud-services/build-service
+      - name: Vet build-service
+        run: go vet ./...
+        working-directory: cloud-services/build-service
+      - name: Test lsp-service
+        run: go test -count=1 ./...
+        working-directory: cloud-services/lsp-service
+      - name: Vet lsp-service
+        run: go vet ./...
+        working-directory: cloud-services/lsp-service
+
+  integration:
+    name: Cloud integration
+    runs-on: ubuntu-latest
+    needs: [ts, go]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Install JS deps
+        run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Pre-cache Go modules
+        run: |
+          ( cd cloud-services/module-resolver && go mod download )
+          ( cd cloud-services/lsp-service && go mod download )
+      - name: Run integration tests
+        run: npm run test:integration
+
+  android:
+    name: Android — assembleDebug
+    runs-on: ubuntu-latest
+    needs: [ts]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install JS deps
+        run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+      - name: Generate Gradle wrapper
+        run: |
+          cd android
+          gradle wrapper --gradle-version 8.3 --no-daemon
+      - name: Build debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: codex-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+
+  swift-syntax:
+    name: Swift packages — syntax check
+    runs-on: macos-14
+    if: false   # Disabled until macOS bring-up; flip to true once an Xcode setup exists.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Build Core
+        run: swift build
+        working-directory: swift-packages/Core
+      - name: Test Core
+        run: swift test
+        working-directory: swift-packages/Core
+      - name: Build TerminalKit
+        run: swift build
+        working-directory: swift-packages/TerminalKit
+      - name: Test TerminalKit
+        run: swift test
+        working-directory: swift-packages/TerminalKit
+      - name: Build EditorKit
+        run: swift build
+        working-directory: swift-packages/EditorKit
+      - name: Test EditorKit
+        run: swift test
+        working-directory: swift-packages/EditorKit
