@@ -7,7 +7,7 @@ WORKDIR /module-resolver
 RUN go mod download
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/module-resolver .
 
-FROM alpine:3.20
+FROM alpine:3.23
 RUN apk add --no-cache ca-certificates
 COPY --from=build /out/module-resolver /usr/local/bin/module-resolver
 EXPOSE 8080
